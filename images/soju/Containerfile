@@ -1,0 +1,16 @@
+FROM docker.io/library/alpine:edge AS builder
+
+RUN apk add go make git scdoc
+RUN git clone https://codeberg.org/emersion/soju /build
+RUN make -C /build "-j$(nproc)" && PREFIX=/app make -C /build install
+
+FROM docker.io/library/alpine:edge AS runner
+
+COPY --from=builder /app /app
+
+RUN echo "nonroot:x:65534:65534:nonroot:/home/nonroot:/usr/sbin/nologin" | tee -a /etc/passwd && \
+  echo "nonroot:x:65534:nonroot" | tee -a /etc/group
+
+USER nonroot
+
+ENTRYPOINT [ "/app/bin/soju" ]
